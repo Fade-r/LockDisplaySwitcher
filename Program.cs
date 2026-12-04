@@ -116,7 +116,9 @@ internal static class Program
             {
                 WriteLog("startup error: " + ex);
                 MessageBox.Show(
-                    "程序启动失败。详细信息已写入 switch.log（若该文件夹可写）。\r\n\r\n" + ex.Message,
+                    Localize(
+                        "程序启动失败。若程序目录可写，可在 switch.log 中查看详情。",
+                        "The app could not start. See switch.log for details if the app folder is writable."),
                     "LockDisplaySwitcher",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
@@ -371,15 +373,22 @@ internal static class Program
         return Interlocked.CompareExchange(ref operationGeneration, 0, 0) == generation;
     }
 
+    private static string Localize(string chinese, string english)
+    {
+        return Thread.CurrentThread.CurrentUICulture.TwoLetterISOLanguageName == "zh"
+            ? chinese
+            : english;
+    }
+
     private static string ActionLabel(DisplayAction action)
     {
         switch (action)
         {
-            case DisplayAction.Internal: return "仅内置屏幕";
-            case DisplayAction.Clone: return "复制屏幕";
-            case DisplayAction.Extend: return "扩展屏幕";
-            case DisplayAction.External: return "仅外接屏幕";
-            default: return "不执行";
+            case DisplayAction.Internal: return Localize("仅内置屏幕", "PC screen only");
+            case DisplayAction.Clone: return Localize("复制屏幕", "Duplicate");
+            case DisplayAction.Extend: return Localize("扩展屏幕", "Extend");
+            case DisplayAction.External: return Localize("仅外接屏幕", "Second screen only");
+            default: return Localize("不执行", "Do nothing");
         }
     }
 
@@ -410,11 +419,6 @@ internal static class Program
         {
             // Logging must not prevent a display change.
         }
-    }
-
-    private static string[] ActionLabels()
-    {
-        return new string[] { "不执行", "仅内置屏幕", "复制屏幕", "扩展屏幕", "仅外接屏幕" };
     }
 
     private static bool IsStartupEnabled()
@@ -462,7 +466,7 @@ internal static class Program
                 if (!string.Equals(existingDescription, StartupShortcutDescription, StringComparison.Ordinal))
                 {
                     throw new InvalidOperationException(
-                        "启动文件夹已有同名快捷方式，程序没有覆盖它：" + shortcutPath);
+                        "The Startup folder already contains a shortcut with the same name: " + shortcutPath);
                 }
             }
 
@@ -576,18 +580,21 @@ internal static class Program
                 AutoSize = false,
                 Location = new Point(20, 16),
                 Size = new Size(460, 38),
-                Text = "分别设置工作站锁定与解锁时的显示布局操作。设置会自动保存。"
+                Text = Localize(
+                    "分别设置工作站锁定与解锁时的显示布局操作。设置会自动保存。",
+                    "Choose a display mode for locking and unlocking Windows. Changes are saved automatically.")
             };
             Controls.Add(intro);
 
             initializing = true;
             AppSettings initial = SnapshotSettings();
 
+            string automaticSwitchingLabel = Localize("启用自动切换", "Enable automatic switching");
             masterSwitch = new CheckBox
             {
                 AutoSize = true,
                 Location = new Point(22, 63),
-                Text = "启用自动切换",
+                Text = automaticSwitchingLabel,
                 Checked = initial.Enabled
             };
             Controls.Add(masterSwitch);
@@ -596,7 +603,7 @@ internal static class Program
             {
                 AutoSize = true,
                 Location = new Point(28, 108),
-                Text = "锁定时"
+                Text = Localize("锁定时", "On lock")
             };
             Controls.Add(lockLabel);
 
@@ -607,7 +614,7 @@ internal static class Program
             {
                 AutoSize = true,
                 Location = new Point(28, 151),
-                Text = "解锁时"
+                Text = Localize("解锁时", "On unlock")
             };
             Controls.Add(unlockLabel);
 
@@ -627,7 +634,7 @@ internal static class Program
                 Anchor = AnchorStyles.Right | AnchorStyles.Bottom,
                 Location = new Point(358, 241),
                 Size = new Size(120, 30),
-                Text = "隐藏到托盘"
+                Text = Localize("隐藏到托盘", "Hide to tray")
             };
             hideButton.Click += delegate { Hide(); };
             Controls.Add(hideButton);
@@ -635,7 +642,7 @@ internal static class Program
             initializing = false;
 
             trayMenu = new ContextMenuStrip();
-            masterMenuItem = new ToolStripMenuItem("启用自动切换")
+            masterMenuItem = new ToolStripMenuItem(automaticSwitchingLabel)
             {
                 CheckOnClick = true,
                 Checked = initial.Enabled
@@ -643,21 +650,21 @@ internal static class Program
             masterMenuItem.Click += OnMasterMenuClick;
             trayMenu.Items.Add(masterMenuItem);
 
-            ToolStripMenuItem settingsItem = new ToolStripMenuItem("打开主界面");
+            ToolStripMenuItem settingsItem = new ToolStripMenuItem(Localize("打开主界面", "Open settings"));
             settingsItem.Click += delegate { ShowMainWindow(); };
             trayMenu.Items.Add(settingsItem);
             trayMenu.Items.Add(new ToolStripSeparator());
 
-            ToolStripMenuItem lockNowItem = new ToolStripMenuItem("立即应用锁定时操作");
+            ToolStripMenuItem lockNowItem = new ToolStripMenuItem(Localize("立即应用锁定时操作", "Apply lock action now"));
             lockNowItem.Click += delegate { QueueManualAction(true); };
             trayMenu.Items.Add(lockNowItem);
 
-            ToolStripMenuItem unlockNowItem = new ToolStripMenuItem("立即应用解锁时操作");
+            ToolStripMenuItem unlockNowItem = new ToolStripMenuItem(Localize("立即应用解锁时操作", "Apply unlock action now"));
             unlockNowItem.Click += delegate { QueueManualAction(false); };
             trayMenu.Items.Add(unlockNowItem);
 
             trayMenu.Items.Add(new ToolStripSeparator());
-            ToolStripMenuItem startupItem = new ToolStripMenuItem("登录时启动")
+            ToolStripMenuItem startupItem = new ToolStripMenuItem(Localize("登录时启动", "Run at sign-in"))
             {
                 CheckOnClick = true,
                 Checked = IsStartupEnabled()
@@ -665,12 +672,12 @@ internal static class Program
             startupItem.Click += OnStartupItemClick;
             trayMenu.Items.Add(startupItem);
 
-            ToolStripMenuItem logItem = new ToolStripMenuItem("打开切换日志");
+            ToolStripMenuItem logItem = new ToolStripMenuItem(Localize("打开切换日志", "Open switch log"));
             logItem.Click += OnOpenLogClick;
             trayMenu.Items.Add(logItem);
 
             trayMenu.Items.Add(new ToolStripSeparator());
-            ToolStripMenuItem exitItem = new ToolStripMenuItem("退出");
+            ToolStripMenuItem exitItem = new ToolStripMenuItem(Localize("退出", "Exit"));
             exitItem.Click += delegate
             {
                 exitRequested = true;
@@ -722,10 +729,9 @@ internal static class Program
                 Location = location,
                 Size = new Size(300, 28)
             };
-            string[] labels = ActionLabels();
-            for (int i = 0; i < labels.Length; i++)
+            foreach (DisplayAction action in Enum.GetValues(typeof(DisplayAction)))
             {
-                combo.Items.Add(labels[i]);
+                combo.Items.Add(ActionLabel(action));
             }
             combo.SelectedIndex = (int)selectedAction;
             return combo;
@@ -782,19 +788,26 @@ internal static class Program
         {
             AppSettings current = SnapshotSettings();
             masterMenuItem.Checked = current.Enabled;
-            if (!current.Enabled)
+            string status = current.Enabled
+                ? Localize("自动切换已开启。", "Automatic switching is on.")
+                : Localize("自动切换已关闭。", "Automatic switching is off.");
+            string detail = current.Enabled
+                ? string.Format(
+                    Localize("锁定：{0}；解锁：{1}。", "Lock: {0}. Unlock: {1}."),
+                    ActionLabel(current.LockAction),
+                    ActionLabel(current.UnlockAction))
+                : string.Empty;
+            if (!saved)
             {
-                statusLabel.Text = saved
-                    ? "总开关已关闭；锁屏与解锁时都不会自动切换。"
-                    : "总开关已关闭；设置已生效，但未能写入 settings.ini。";
+                status = Localize(
+                    "设置已生效，但未能写入 settings.ini。",
+                    "Changes applied, but settings.ini could not be saved.");
+                if (!current.Enabled)
+                {
+                    detail = Localize("自动切换已关闭。", "Automatic switching is off.");
+                }
             }
-            else
-            {
-                string summary = "锁定：" + ActionLabel(current.LockAction) + "；解锁：" + ActionLabel(current.UnlockAction) + "。";
-                statusLabel.Text = saved
-                    ? "自动切换已开启。" + summary
-                    : "设置已生效，但未能写入 settings.ini。" + summary;
-            }
+            statusLabel.Text = detail.Length > 0 ? status + Environment.NewLine + detail : status;
         }
 
         private void QueueManualAction(bool lockAction)
@@ -816,15 +829,21 @@ internal static class Program
                 item.Checked = IsStartupEnabled();
                 trayIcon.ShowBalloonTip(
                     2000,
-                    "登录时启动",
-                    item.Checked ? "已启用。程序将在登录后最小化启动。" : "已关闭。",
+                    item.Text,
+                    item.Checked
+                        ? Localize("程序将在登录后最小化启动。", "The app will start in the tray when you sign in.")
+                        : Localize("已关闭。", "Run at sign-in is off."),
                     ToolTipIcon.Info);
             }
             catch (Exception ex)
             {
                 item.Checked = !requestedState;
-                trayIcon.ShowBalloonTip(4000, "无法更改启动设置", ex.Message, ToolTipIcon.Warning);
                 WriteLog("startup shortcut error: " + ex);
+                trayIcon.ShowBalloonTip(
+                    4000,
+                    Localize("无法更改启动设置", "Could not update sign-in startup"),
+                    Localize("详情请查看 switch.log。", "See switch.log for details."),
+                    ToolTipIcon.Warning);
             }
         }
 
@@ -832,7 +851,11 @@ internal static class Program
         {
             if (!File.Exists(LogPath))
             {
-                MessageBox.Show("目前还没有切换记录。", "LockDisplaySwitcher", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(
+                    Localize("目前还没有切换记录。", "No display switches have been logged yet."),
+                    "LockDisplaySwitcher",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
                 return;
             }
 
@@ -871,7 +894,11 @@ internal static class Program
             {
                 e.Cancel = true;
                 Hide();
-                trayIcon.ShowBalloonTip(1800, "LockDisplaySwitcher", "程序仍在托盘监听锁定与解锁。", ToolTipIcon.Info);
+                trayIcon.ShowBalloonTip(
+                    1800,
+                    "LockDisplaySwitcher",
+                    Localize("程序仍在托盘监听锁定与解锁。", "The app is still running in the tray."),
+                    ToolTipIcon.Info);
             }
         }
 
